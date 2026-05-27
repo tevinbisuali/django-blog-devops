@@ -1,0 +1,40 @@
+name: Django Deploy
+
+on:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy to Ubuntu VM
+        uses: appleboy/ssh-action@v1.0.3
+
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.SSH_KEY }}
+
+          script: |
+            cd /opt/djangoapp/django-blog
+
+            git pull origin main || git pull origin master
+
+            source venv/bin/activate
+
+            pip install -r requirements.txt
+
+            python manage.py migrate
+
+            python manage.py collectstatic --noinput
+
+            sudo systemctl restart djangoapp
+
+            sudo systemctl status djangoapp --no-pager
